@@ -3,7 +3,7 @@ import { MdDelete } from "react-icons/md";
 import { urlFromThumbnail } from "@/utils/image";
 import { useMemo } from "react";
 
-function Checkout({ cart, removeFromCart }) {
+function Checkout({ cart, removeFromCart,setQuantity }) {
     const totalSum = useMemo(() => {
         return cart?.reduce((sum, item) => {
             const price = parseFloat(item.price?.replace(/[^\d.-]/g, "")) || 0;
@@ -45,10 +45,10 @@ function Checkout({ cart, removeFromCart }) {
                                             </td>
                                         )}
                                         <td className={styles.tableData}>
-                                            <p>{item?.name}</p>
+                                            <p>{item?.name}{item.unavailable && " · Nije dostupno, uklonite iz korpe"}</p>
                                         </td>
                                         <td className={styles.tableData}>
-                                            <p>{item?.quantity}</p>
+                                            <input aria-label={"Količina za "+item.name} style={{width:68,padding:5}} key={item.productKey} type="number" defaultValue={item.quantity} min="1" max="10000" onChange={e=>{if(e.target.validity.valid&&e.target.value)setQuantity(index,Number(e.target.value))}} onBlur={e=>{e.target.value=item.quantity}}/>
                                         </td>
                                         <td className={styles.tableData}>
                                             <p>{item?.productKey}</p>
@@ -75,7 +75,7 @@ function Checkout({ cart, removeFromCart }) {
                     </table>
                     <div className={styles.totalContainer}>
                         <p className={styles.totalSum}>
-                            <strong>Ukupno:</strong> {totalSum} rsd
+                            <strong>Ukupno:</strong> {totalSum.toFixed(2)} rsd
                         </p>
                     </div>
                 </>
