@@ -1,3 +1,5 @@
+import StoreReview from "@/components/StoreReview/StoreReview";
+import { IS_COMMERCIAL_SITE } from "@/config/site";
 import { useMemo } from "react";
 import NavigationMobile from "@/components/NavigationMobile/NavigationMobile";
 import styles from "@/pages/category/page.module.css";
@@ -40,6 +42,10 @@ function Header({ category, setFilteredProducts, categories, stores }) {
             <Cart/>{(isLg||isCategoryPage)&&<NavigationMobile category={category} categories={categories} isAdmin={isAdmin}/>} 
         </div>
         <StoreSelector stores={stores} isOpen={isStoreSelectorOpen} onClose={()=>setIsStoreSelectorOpen(false)} onStoreSelect={(store)=>{handleStoreSelect(store);setIsStoreSelectorOpen(false);}}/>
-    </div>{isLg&&(isAdmin||isMerchandiser)&&<button className={styles.storeButtonMobile} onClick={()=>setIsStoreSelectorOpen(true)}><MdStorefront className={styles.storeIcon}/><span className={styles.storeButtonText}>{selectedStore?selectedStore.name:"Izaberi Prodavnicu"}</span></button>}</>;
+    </div>{isLg&&(isAdmin||isMerchandiser)&&<button className={styles.storeButtonMobile} onClick={()=>setIsStoreSelectorOpen(true)}><MdStorefront className={styles.storeIcon}/><span className={styles.storeButtonText}>{selectedStore?selectedStore.name:"Izaberi Prodavnicu"}</span></button>}
+    {IS_COMMERCIAL_SITE && canCreateOffer && selectedStore?._id && (
+        <StoreReview key={selectedStore._id} store={selectedStore} />
+    )}
+    </>;
 }
 export default Header;

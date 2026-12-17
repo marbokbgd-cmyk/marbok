@@ -1,3 +1,4 @@
+import { IS_COMMERCIAL_SITE } from "@/config/site";
 import React, { useState, useEffect } from "react";
 import styles from "../Input/Input.module.css";
 import { useForm, FormProvider } from "react-hook-form";
@@ -52,6 +53,7 @@ function ContactForm({ selectedStore }) {
             email,
             phone,
             message,
+            storeId: IS_COMMERCIAL_SITE ? selectedStore?._id : undefined,
             pib: selectedStore?.pib || "",
             pass: selectedStore?.pass || "",
             items: cart.map((item) => ({
