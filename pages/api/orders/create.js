@@ -1,3 +1,4 @@
+import { IS_COMMERCIAL_SITE } from "@/config/site";
 import crypto from "crypto";
 import { requirePortalUser } from "@/server/requirePortalUser";
 import { createClient } from "next-sanity";
@@ -21,6 +22,14 @@ export default async function handler(req, res) {
     try {
         if (!process.env.SANITY_API_TOKEN) throw new Error("Missing Sanity token");
         const client = createClient({ ...clientConfig, token: process.env.SANITY_API_TOKEN, useCdn: false });
+        let storeId;
+        if (IS_COMMERCIAL_SITE && data.storeId) {
+            storeId = await client.fetch(
+                `*[_type == "store" && _id == $id && !(_id in path("drafts.**"))][0]._id`,
+                { id: data.storeId }
+            );
+            if (!storeId) return res.status(400).json({ error: "Ponovo izaberite prodavnicu." });
+        }
         const keys = [...new Set(items.map(item => item.productKey))];
         if (keys.length !== items.length) return res.status(400).json({ error: "Proizvod je ponovljen." });
         const products = await client.fetch(`*[_type == "productInfo" && productKey in $keys]{productKey,name,price}`, { keys });
@@ -40,6 +49,7 @@ export default async function handler(req, res) {
         });
         const orderNumber = `ORD-${Date.now()}${crypto.randomInt(100000,999999)}`;
         const order = await client.create({ _type: "order", orderNumber, firebaseUid: owner.localId,
+            ...(storeId ? { storeId } : {}),
             customerName: String(data.firstName || "").slice(0,120), email: String(data.email || "").slice(0,180),
             phone: String(data.phone || "").slice(0,50), message: String(data.message || "").slice(0,2000),
             pib: String(data.pib || "").slice(0,20), pass: String(data.pass || "").slice(0,50),
