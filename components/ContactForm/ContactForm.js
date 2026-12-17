@@ -63,6 +63,7 @@ function ContactForm({ selectedStore, pricedCart }) {
                 name: item.name,
                 quantity: item.quantity,
                 productKey: item.productKey,
+                productId: item.productId,
                 price: item.price,
             })),
         };

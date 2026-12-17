@@ -1,3 +1,4 @@
+import { identity,resolveVariant } from "@/utils/variant.mjs";
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -42,9 +43,10 @@ export default function Portal({ user, categories, stores, admin }) {
       if (Array.isArray(a)) mark(a);
     } catch {}
   }, [storage]);
-  function favorite(key) {
-    const next = favorites.includes(key)
-      ? favorites.filter((k) => k !== key)
+  function favorite(product) {
+    const key=identity(product);
+    const next = isFavorite(product)
+      ? favorites.filter((k) => k !== key && k !== product.productKey)
       : [...favorites, key];
     mark(next);
     try {
@@ -57,22 +59,27 @@ export default function Portal({ user, categories, stores, admin }) {
     () => catalog(categories, data?.specs),
     [categories, data?.specs],
   );
+  function isFavorite(p){
+    return favorites.includes(identity(p)) || (favorites.includes(p.productKey) && list.filter(x=>x.productKey===p.productKey).length===1)
+  }
   const { orders = [], rules = [] } = data || {};
   const counts = new Map();
   orders.forEach((o) =>
     o.items?.forEach((i) => {
-      if (i) counts.set(i.productKey, (counts.get(i.productKey) || 0) + 1);
+      if (!i) return;
+      const id = identity(resolveVariant(list,i) || i);
+      counts.set(id,(counts.get(id)||0)+1);
     }),
   );
   const last = orders[0]?.createdAt;
   const selected = list.filter((p) => {
     switch (view) {
       case "Za ponuditi":
-        return !counts.has(p.productKey) && p.stock !== false;
+        return !counts.has(identity(p)) && p.stock !== false;
       case "Omiljeni":
-        return favorites.includes(p.productKey);
+        return isFavorite(p);
       case "Često poručujem":
-        return counts.has(p.productKey);
+        return counts.has(identity(p));
       case "Novo":
         return last
           ? Date.parse(p._createdAt) > Date.parse(last)
@@ -96,7 +103,7 @@ export default function Portal({ user, categories, stores, admin }) {
   });
   if (view === "Često poručujem")
     selected.sort(
-      (a, b) => counts.get(b.productKey) - counts.get(a.productKey),
+      (a, b) => counts.get(identity(b)) - counts.get(identity(a)),
     );
   const results = findProducts(selected, query);
   function tab(v) {
@@ -113,23 +120,24 @@ export default function Portal({ user, categories, stores, admin }) {
     try {
       const rows = [];
       for (const i of items) {
-        const p = list.find((x) => x.productKey === i.productKey);
+        const p = resolveVariant(list,i);
         if (p && p.stock !== false && Number.isFinite(number(p.price)))
           rows.push({
             name: p.name,
             productKey: p.productKey,
+            productId:p._id,
             quantity: i.quantity,
             image: p.image,
             price: String(p.price),
           });
       }
-      if (!rows.length) throw Error("Artikli trenutno nisu dostupni.");
+      if (!rows.length) throw Error("Proverite ukus i dostupnost. Izaberite artikal u katalogu.");
       await addToCart.mutateAsync(rows);
       notify(
         "Dodato u korpu · " +
           rows.length +
           (rows.length < items.length
-            ? " · Preskočeno nedostupnih stavki " + (items.length - rows.length)
+            ? " · Preskočeno nedostupnih ili nejasnih stavki " + (items.length - rows.length)
             : ""),
       );
     } catch (e) {
@@ -245,11 +253,11 @@ export default function Portal({ user, categories, stores, admin }) {
               <div className={s.grid}>
                 {results.slice(0, limit).map((p) => (
                   <Product
-                    key={p.productKey}
+                    key={identity(p)}
                     p={p}
                     rules={rules}
-                    marked={favorites.includes(p.productKey)}
-                    toggle={() => favorite(p.productKey)}
+                    marked={isFavorite(p)}
+                    toggle={() => favorite(p)}
                     add={add}
                     busy={addToCart.isLoading}
                   />

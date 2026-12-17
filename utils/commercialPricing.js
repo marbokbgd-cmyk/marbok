@@ -107,7 +107,7 @@ export const mergeCategoryPricesIntoPages = (pages, categories) => {
                     priceByProduct.set(`id:${product._id}`, product.price);
                 }
                 if (product?.productKey) {
-                    priceByProduct.set(`key:${product.productKey}`, product.price);
+                    priceByProduct.set(`key:${product.productKey}:${product.name}`, product.price);
                 }
             });
         });
@@ -120,7 +120,7 @@ export const mergeCategoryPricesIntoPages = (pages, categories) => {
             contentArea: section.contentArea?.map((product) => {
                 const price =
                     priceByProduct.get(`id:${product?._id}`) ??
-                    priceByProduct.get(`key:${product?.productKey}`);
+                    priceByProduct.get(`key:${product?.productKey}:${product?.name}`);
 
                 return price === undefined ? product : { ...product, price };
             }),

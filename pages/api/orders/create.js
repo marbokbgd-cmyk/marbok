@@ -1,3 +1,4 @@
+import { resolveVariant,detailsFor } from "@/utils/variant.mjs";
 import {defaults,terms,unit} from "@/utils/portal.mjs";
 import { IS_COMMERCIAL_SITE } from "@/config/site";
 import crypto from "crypto";
@@ -17,7 +18,7 @@ export default async function handler(req, res) {
     if (!owner) return;
     const data = req.body || {};
     const items = Array.isArray(data.items) ? data.items : [];
-    if (!items.length || items.length > 100 || items.some(item => typeof item.productKey !== "string" || !item.productKey || !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1 || Number(item.quantity) > 10000)) {
+    if (!items.length || items.length > 100 || items.some(item => !item || typeof item.productKey !== "string" || !item.productKey || !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1 || Number(item.quantity) > 10000)) {
         return res.status(400).json({ error: "Neispravni proizvodi." });
     }
     try {
@@ -32,29 +33,31 @@ export default async function handler(req, res) {
             if (!storeId) return res.status(400).json({ error: "Ponovo izaberite prodavnicu." });
         }
         const keys = [...new Set(items.map(item => item.productKey))];
-        if (keys.length !== items.length) return res.status(400).json({ error: "Proizvod je ponovljen." });
-        const products = await client.fetch(`*[_type == "productInfo" && productKey in $keys]{productKey,name,price}`, { keys });
+        const products = await client.fetch(`*[_type == "productInfo" && productKey in $keys && !(_id in path("drafts.**"))]{_id,productKey,name,price}`, { keys });
         const categories = await getCategories();
         const commercialPrices = new Map(categories.flatMap(category =>
             (category.categoryProducts || []).flatMap(section =>
-                (section.contentArea || []).map(product => [product.productKey, product.price])
+                (section.contentArea || []).filter(Boolean).map(product => [product._id, product.price])
             )
         ));
-        const map = new Map(products.map(product => [product.productKey, product]));
-        if (map.size !== items.length) return res.status(400).json({ error: "Proizvod nije pronađen." });
+        const resolved = items.map(item => resolveVariant(products,item));
+        if (resolved.some(p=>!p)) return res.status(409).json({error:"Ponovo izaberite ukus."});
+        if (new Set(resolved.map(p=>p._id)).size !== items.length)
+            return res.status(400).json({error:"Isti ukus je ponovljen."});
         const settings = await client.getDocument("portal.settings");
         const config = settings ? JSON.parse(settings.value) : defaults();
         const target = IS_COMMERCIAL_SITE ? (storeId ? "store:"+storeId : "") : "user:"+owner.localId;
         const rules = terms(config,target);
-        const safeItems = items.map(item => {
-            const product = map.get(item.productKey);
-            const base = commercialPrices.get(item.productKey) ?? product.price;
+        const safeItems = items.map((item,index) => {
+            const product = resolved[index];
+            const base = commercialPrices.get(product._id) ?? product.price;
             const price = String(unit(base,item.productKey,item.quantity,rules));
             if (!Number.isFinite(priceNumber(price))) throw new Error("Invalid price");
-            return { _key: crypto.randomBytes(12).toString("hex"), name: product.name, productKey: item.productKey, price, quantity: Number(item.quantity) };
+            return { _key: crypto.randomBytes(12).toString("hex"), name: product.name, productId:product._id, productKey: item.productKey, price, quantity: Number(item.quantity) };
         });
+        const specs=new Map(config.specs.map(s=>[s.key,s]));
         if (safeItems.some((p,i)=>priceNumber(p.price)!==priceNumber(items[i].price) ||
-            config.specs.some(s=>s.key===p.productKey && s.stock===0))) {
+            detailsFor(specs,p)?.stock===0)) {
             return res.status(409).json({error:"Proverite cenu i dostupnost."});
         }
         const orderNumber = `ORD-${Date.now()}${crypto.randomInt(100000,999999)}`;

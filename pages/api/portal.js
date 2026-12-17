@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     if (admin) {
       const orders =
         await client.fetch(`*[_type=="order" && !(_id in path("drafts.**"))] | order(createdAt desc)[0...1001]{
- _id,orderNumber,createdAt,customerName,storeId,salesRep,firebaseUid,totalPrice,items[]{name,productKey,price,quantity}
+ _id,orderNumber,createdAt,customerName,storeId,salesRep,firebaseUid,totalPrice,items[]{name,productId,productKey,price,quantity}
  }`);
       const picks = orders.length
         ? await client.fetch(
@@ -109,7 +109,7 @@ export default async function handler(req, res) {
       ? await client.fetch(
           `*[_type=="order" && !(_id in path("drafts.**")) && firebaseUid==$uid &&
  ((!$commercial && !defined(storeId) && coalesce(portal,"b2b")=="b2b") || ($commercial && (storeId==$id || (!defined(storeId)&&$pib!=null&&string(pib)==$pib&&customerName==$name))))]
- | order(createdAt desc)[0...100]{orderNumber,createdAt,totalPrice,items[]{productKey,quantity,name}}`,
+ | order(createdAt desc)[0...100]{orderNumber,createdAt,totalPrice,items[]{productId,productKey,quantity,name}}`,
           { uid, commercial: IS_COMMERCIAL_SITE, id, pib, name },
         )
       : [];

@@ -1,3 +1,4 @@
+import {identity,resolveVariant} from "./variant.mjs";
 import { dateKey, number } from "./portal.mjs";
 export function insights(orders, products, specs, period, now = new Date()) {
   const today = dateKey(now),
@@ -19,10 +20,11 @@ export function insights(orders, products, specs, period, now = new Date()) {
     users = new Map(),
     buyers = new Map(),
     brands = new Map();
-  const catalog = new Map(products.map((p) => [p.productKey, p]));
+  const catalog = new Map(products.map((p) => [identity(p), p]));
   const info = new Map(specs.map((p) => [p.key, p]));
   for (const p of products)
-    items.set(p.productKey, {
+    items.set(identity(p), {
+      id: identity(p),
       key: p.productKey,
       name: p.name,
       qty: 0,
@@ -63,19 +65,20 @@ export function insights(orders, products, specs, period, now = new Date()) {
         invalid++;
         continue;
       }
-      const item = items.get(key) || { key, name: row.name, qty: 0, value: 0 };
+      const id=identity(resolveVariant(products,row)||row);
+      const item = items.get(id) || { id,key, name: row.name, qty: 0, value: 0 };
       item.qty += q;
       item.value += q * price;
-      items.set(key, item);
+      items.set(id, item);
     }
   }
   const ranking = [...items.values()].sort((a, b) => b.qty - a.qty);
   for (const p of ranking) {
-    const m = info.get(p.key);
+    const m = info.get(p.id) ?? info.get(p.key);
     p.profit = m?.cost != null ? p.value - p.qty * m.cost : null;
     p.need = m?.stock != null ? Math.max(0, p.qty - m.stock) : null;
     if (!p.qty) continue;
-    const name = m?.brand || catalog.get(p.key)?.brand || "Bez brenda";
+    const name = m?.brand || catalog.get(p.id)?.brand || "Bez brenda";
     const b = brands.get(name) || { name, value: 0, profit: 0 };
     b.value += p.value;
     b.profit =
