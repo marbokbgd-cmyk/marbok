@@ -12,9 +12,11 @@ import "react-toastify/dist/ReactToastify.css";
 import { useRouter } from "next/router";
 import { createOrder } from "@/sanity/sanity-utils";
 
-function ContactForm({ selectedStore }) {
+function ContactForm({ selectedStore, pricedCart }) {
+    const [rep,setRep]=useState("");
     const [disable, setDisable] = useState(false);
-    const { cart, clearCart } = useCart();
+    const { clearCart } = useCart();
+    const cart=pricedCart;
     const methods = useForm();
     const router = useRouter();
     const {
@@ -53,6 +55,7 @@ function ContactForm({ selectedStore }) {
             email,
             phone,
             message,
+            salesRep: IS_COMMERCIAL_SITE ? rep.trim() : undefined,
             storeId: IS_COMMERCIAL_SITE ? selectedStore?._id : undefined,
             pib: selectedStore?.pib || "",
             pass: selectedStore?.pass || "",
@@ -87,7 +90,7 @@ function ContactForm({ selectedStore }) {
             router.push(`/order/${order.orderNumber}`);
         } catch (error) {
             console.error("Failed to create order:", error);
-            toast.error("Došlo je do greške! Molimo pokušajte ponovo!");
+            toast.error(error.message || "Pokušajte ponovo.");
         }
     };
 
@@ -167,6 +170,9 @@ function ContactForm({ selectedStore }) {
                             required
                             onChange={() => clearInputError("phone")}
                         />
+                        {IS_COMMERCIAL_SITE&&<label>Komercijalista
+                            <input type="text" placeholder="Ime ili oznaka" maxLength={60} style={{display:"block",width:"100%",padding:12}} value={rep} onChange={e=>setRep(e.target.value)}/>
+                        </label>}
                         <Textarea
                             label="Poruka"
                             placeholder="Your Message"
@@ -177,7 +183,7 @@ function ContactForm({ selectedStore }) {
                             theme="primary"
                             content="pošalji"
                             size="regular"
-                            disable={disable}
+                            disable={disable || !cart?.length || cart.some(item=>item.unavailable)}
                         />
                         <ToastContainer />
                     </form>

@@ -89,7 +89,7 @@ export async function getCategories() {
                   package,
                   name,
                   _id,
-                  _createdAt,
+                  _createdAt, barcode, ean, "brandName": coalesce(brand->name, brand.name, string(brand)),
                   blockProductImages,
                 }
               }
@@ -140,6 +140,7 @@ export async function createOrder(data) {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(data),
     });
+    if (response.status === 409) throw new Error("Cena ili dostupnost je promenjena. Osvežite stranicu i proverite korpu.");
     if (!response.ok) throw new Error("Porudžbina nije sačuvana.");
     return (await response.json()).order;
 }

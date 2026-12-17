@@ -1,3 +1,5 @@
+import {usePortal} from "@/components/Portal/usePortal";
+import {catalog,unit} from "@/utils/portal.mjs";
 import ContactForm from "@/components/ContactForm/ContactForm";
 import styles from "./Contact.module.css";
 import { getPages, getCategories, getStores } from "@/sanity/sanity-utils";
@@ -11,16 +13,22 @@ import { useStore } from "@/context/StoreContext";
 function Contact({ initialPages, initialCategory, initialStores }) {
     const pages = usePages() || initialPages;
     const categories = useCategories() || initialCategory;
-    const { cart, removeFromCart } = useCart();
+    const { cart: raw, setQuantity, removeFromCart } = useCart();
+    const {data} = usePortal();
+    const products = new Map(catalog(categories,data?.specs).map(p=>[p.productKey,p]));
+    const cart = raw?.map(item=>{
+        const p = products.get(item.productKey);
+        return {...item,price:String(unit(p?.price ?? item.price,item.productKey,item.quantity,data?.rules||[])),unavailable:p?.stock===false};
+    });
     const { selectedStore } = useStore();
 
     return (
         <Layout pages={pages} categories={categories} stores={initialStores}>
             {(filteredProducts) => (
                 <div className={styles.container}>
-                    <Checkout cart={cart} removeFromCart={removeFromCart} />
+                    <Checkout setQuantity={setQuantity} cart={cart} removeFromCart={removeFromCart} />
                     <div className={styles.line}></div>
-                    <ContactForm selectedStore={selectedStore} />
+                    <ContactForm selectedStore={selectedStore} pricedCart={cart} />
                 </div>
             )}
         </Layout>

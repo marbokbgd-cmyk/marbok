@@ -1,3 +1,4 @@
+import Portal from "@/components/Portal/Portal";
 import StoreReview from "@/components/StoreReview/StoreReview";
 import { IS_COMMERCIAL_SITE } from "@/config/site";
 import { useMemo } from "react";
@@ -43,6 +44,7 @@ function Header({ category, setFilteredProducts, categories, stores }) {
         </div>
         <StoreSelector stores={stores} isOpen={isStoreSelectorOpen} onClose={()=>setIsStoreSelectorOpen(false)} onStoreSelect={(store)=>{handleStoreSelect(store);setIsStoreSelectorOpen(false);}}/>
     </div>{isLg&&(isAdmin||isMerchandiser)&&<button className={styles.storeButtonMobile} onClick={()=>setIsStoreSelectorOpen(true)}><MdStorefront className={styles.storeIcon}/><span className={styles.storeButtonText}>{selectedStore?selectedStore.name:"Izaberi Prodavnicu"}</span></button>}
+    {user && <Portal key={user.uid+":"+selectedStore?._id} categories={categories} stores={stores} user={user} admin={IS_COMMERCIAL_SITE && canCreateOffer} />}
     {IS_COMMERCIAL_SITE && canCreateOffer && selectedStore?._id && (
         <StoreReview key={selectedStore._id} store={selectedStore} />
     )}

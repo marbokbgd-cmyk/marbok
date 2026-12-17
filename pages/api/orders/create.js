@@ -1,3 +1,4 @@
+import {defaults,terms,unit} from "@/utils/portal.mjs";
 import { IS_COMMERCIAL_SITE } from "@/config/site";
 import crypto from "crypto";
 import { requirePortalUser } from "@/server/requirePortalUser";
@@ -41,19 +42,30 @@ export default async function handler(req, res) {
         ));
         const map = new Map(products.map(product => [product.productKey, product]));
         if (map.size !== items.length) return res.status(400).json({ error: "Proizvod nije pronađen." });
+        const settings = await client.getDocument("portal.settings");
+        const config = settings ? JSON.parse(settings.value) : defaults();
+        const target = IS_COMMERCIAL_SITE ? (storeId ? "store:"+storeId : "") : "user:"+owner.localId;
+        const rules = terms(config,target);
         const safeItems = items.map(item => {
             const product = map.get(item.productKey);
-            const price = commercialPrices.get(item.productKey) ?? product.price;
+            const base = commercialPrices.get(item.productKey) ?? product.price;
+            const price = String(unit(base,item.productKey,item.quantity,rules));
             if (!Number.isFinite(priceNumber(price))) throw new Error("Invalid price");
             return { _key: crypto.randomBytes(12).toString("hex"), name: product.name, productKey: item.productKey, price, quantity: Number(item.quantity) };
         });
+        if (safeItems.some((p,i)=>priceNumber(p.price)!==priceNumber(items[i].price) ||
+            config.specs.some(s=>s.key===p.productKey && s.stock===0))) {
+            return res.status(409).json({error:"Proverite cenu i dostupnost."});
+        }
         const orderNumber = `ORD-${Date.now()}${crypto.randomInt(100000,999999)}`;
         const order = await client.create({ _type: "order", orderNumber, firebaseUid: owner.localId,
             ...(storeId ? { storeId } : {}),
             customerName: String(data.firstName || "").slice(0,120), email: String(data.email || "").slice(0,180),
             phone: String(data.phone || "").slice(0,50), message: String(data.message || "").slice(0,2000),
             pib: String(data.pib || "").slice(0,20), pass: String(data.pass || "").slice(0,50),
-            items: safeItems, totalPrice: `${safeItems.reduce((sum,item) => sum + priceNumber(item.price) * item.quantity,0)} rsd`, createdAt: new Date().toISOString() });
+            ...(IS_COMMERCIAL_SITE && data.salesRep ? {salesRep:String(data.salesRep).trim().slice(0,60)} : {}),
+            portal: IS_COMMERCIAL_SITE ? "commercial" : "b2b",
+            items: safeItems, totalPrice: `${safeItems.reduce((sum,item) => sum + Math.round(priceNumber(item.price)*100) * item.quantity,0)/100} rsd`, createdAt: new Date().toISOString() });
         return res.status(201).json({ order });
     } catch (error) { console.error("Commercial order failed", error); return res.status(502).json({ error: "Porudžbina nije sačuvana." }); }
 }

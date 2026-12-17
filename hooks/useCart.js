@@ -1,3 +1,4 @@
+import {combine} from "@/utils/portal.mjs";
 import { useQueryClient, useMutation, useQuery } from "react-query";
 
 const readCartItems = () => {
@@ -21,7 +22,7 @@ const writeCartItems = (items) => {
   try {
     window.localStorage.setItem("cart", JSON.stringify(items));
   } catch (error) {
-    console.warn("Korpa nije mogla da se sačuva.", error);
+    throw new Error("Nema prostora za čuvanje korpe.");
   }
 };
 
@@ -31,7 +32,7 @@ export function useCart() {
 
   const addToCart = useMutation(
     async (product) => {
-      const newCartItems = [...initialCartItems, product];
+      const newCartItems = combine(readCartItems(), Array.isArray(product) ? product : [product]);
       writeCartItems(newCartItems);
       return product;
     },
@@ -49,6 +50,15 @@ export function useCart() {
     queryClient.invalidateQueries("cart"); // Invalidate the 'cart' query to refetch
   };
 
+  const setQuantity = (index,quantity) => {
+    if(!Number.isInteger(quantity)||quantity<1||quantity>10000)return;
+    const rows=readCartItems();
+    if(!rows[index])return;
+    rows[index]={...rows[index],quantity};
+    writeCartItems(rows);
+    queryClient.setQueryData("cart",rows);
+  };
+
   const clearCart = () => {
     if (typeof window !== "undefined") {
       try {
@@ -63,5 +73,5 @@ export function useCart() {
   const { data: cart, isLoading } = useQuery("cart", () => {
     return readCartItems();
   });
-  return { addToCart, removeFromCart, clearCart, cart, isLoading };
+  return { setQuantity, addToCart, removeFromCart, clearCart, cart, isLoading };
 }
