@@ -45,10 +45,10 @@ function Checkout({ cart, removeFromCart,setQuantity }) {
                                             </td>
                                         )}
                                         <td className={styles.tableData}>
-                                            <p>{item?.name}{item.unavailable && " · Nije dostupno, uklonite iz korpe"}</p>
+                                            <p>{item?.name}{item.unavailable && " · Proverite ukus i dostupnost, ponovo izaberite artikal"}</p>
                                         </td>
                                         <td className={styles.tableData}>
-                                            <input aria-label={"Količina za "+item.name} style={{width:68,padding:5}} key={item.productKey} type="number" defaultValue={item.quantity} min="1" max="10000" onChange={e=>{if(e.target.validity.valid&&e.target.value)setQuantity(index,Number(e.target.value))}} onBlur={e=>{e.target.value=item.quantity}}/>
+                                            <input aria-label={"Količina za "+item.name} style={{width:68,padding:5}} key={item.productId||item.name} type="number" defaultValue={item.quantity} min="1" max="10000" onChange={e=>{if(e.target.validity.valid&&e.target.value)setQuantity(index,Number(e.target.value))}} onBlur={e=>{e.target.value=item.quantity}}/>
                                         </td>
                                         <td className={styles.tableData}>
                                             <p>{item?.productKey}</p>

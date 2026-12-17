@@ -157,7 +157,7 @@ export async function createStore(data) {
 }
 
 export async function getOrder(orderNumber) {
-    return serverClient().fetch(`*[_type == "order" && orderNumber == $orderNumber][0]{...,items[]{...,"productDetails": *[_type == "productInfo" && productKey == ^.productKey][0]{name,image,price,productKey}}}`, { orderNumber });
+    return serverClient().fetch(`*[_type == "order" && orderNumber == $orderNumber][0]{...,items[]{...,"productDetails": *[_type == "productInfo" && productKey == ^.productKey && ((_id == ^.productId) || (!defined(^.productId) && name == ^.name))][0]{name,image,price,productKey}}}`, { orderNumber });
 }
 
 export async function getOrders() {

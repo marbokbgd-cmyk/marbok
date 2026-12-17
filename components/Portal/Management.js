@@ -1,3 +1,4 @@
+import { identity } from "@/utils/variant.mjs";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "react-query";
 import { useStore } from "@/context/StoreContext";
@@ -108,7 +109,7 @@ export default function Management({ view, stores, list }) {
       </fieldset>
       <datalist id="stockKeys">
         {list.map((p) => (
-          <option value={p.productKey} key={p.productKey}>
+          <option value={p.productKey} key={identity(p)}>
             {p.name}
           </option>
         ))}
@@ -177,7 +178,7 @@ function Director({ orders, list, specs, stores }) {
           </thead>
           <tbody>
             {rows.map((p) => (
-              <tr key={p.key}>
+              <tr key={p.id}>
                 <td>
                   {p.name} · {p.key}
                 </td>
@@ -292,7 +293,7 @@ function Pricing({ config, orders, stores, selected, save }) {
   return (
     <>
       <p>
-        Najpovoljnija cena važi u korpi. Rabati se ne sabiraju. Cene za objekat
+        Najpovoljnija cena važi u korpi. Rabati se ne sabiraju. Pravilo za šifru važi za sve njene ukuse, a količina se računa po ukusu. Cene za objekat
         važe u Komercijali, za nalog u B2B portalu.
       </p>
       <label>
@@ -390,8 +391,11 @@ function Pricing({ config, orders, stores, selected, save }) {
 }
 function Specs({ config, save, list }) {
   const [key, set] = useState("");
-  const item = list.find((p) => p.productKey === key);
-  const prev = config.specs.find((p) => p.key === key);
+  const [id,choose]=useState("");
+  const matches=list.filter(p=>p.productKey===key);
+  const item=matches.length===1?matches[0]:matches.find(p=>identity(p)===id);
+  const variantKey=item?identity(item):"";
+  const prev = config.specs.find(p=>p.key===variantKey)??config.specs.find(p=>p.key===key);
   function submit(e) {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.currentTarget));
@@ -415,8 +419,8 @@ function Specs({ config, save, list }) {
     save({
       ...config,
       specs: [
-        ...config.specs.filter((p) => p.key !== key),
-        { key, ...v, restocked },
+        ...config.specs.filter((p) => p.key !== variantKey),
+        { key:variantKey, ...v, restocked },
       ],
     });
   }
@@ -427,9 +431,13 @@ function Specs({ config, save, list }) {
         <input
           list="stockKeys"
           value={key}
-          onChange={(e) => set(e.target.value)}
+          onChange={(e) => {set(e.target.value);choose("")}}
         />
       </label>
+      {matches.length>1&&<label>Ukus / varijanta<select value={id} onChange={e=>choose(e.target.value)}>
+      <option value="">Izaberite ukus</option>
+      {matches.map(p=><option key={identity(p)} value={identity(p)}>{p.name}</option>)}
+      </select></label>}
       <p>
         Zaliha se unosi ručno. Nula zaustavlja poručivanje, prazno znači
         nepoznato. Unesite cenu i zalihu za istu jedinicu koja se poručuje.
@@ -437,7 +445,7 @@ function Specs({ config, save, list }) {
       {item && (
         <>
           <h4>{item.name}</h4>
-          <form key={key} onSubmit={submit}>
+          <form key={variantKey} onSubmit={submit}>
             {Object.entries({
               brand: "Brend",
               barcode: "Barkod",

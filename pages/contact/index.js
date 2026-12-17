@@ -1,3 +1,4 @@
+import { resolveVariant } from "@/utils/variant.mjs";
 import {usePortal} from "@/components/Portal/usePortal";
 import {catalog,unit} from "@/utils/portal.mjs";
 import ContactForm from "@/components/ContactForm/ContactForm";
@@ -15,10 +16,10 @@ function Contact({ initialPages, initialCategory, initialStores }) {
     const categories = useCategories() || initialCategory;
     const { cart: raw, setQuantity, removeFromCart } = useCart();
     const {data} = usePortal();
-    const products = new Map(catalog(categories,data?.specs).map(p=>[p.productKey,p]));
+    const products = catalog(categories,data?.specs);
     const cart = raw?.map(item=>{
-        const p = products.get(item.productKey);
-        return {...item,price:String(unit(p?.price ?? item.price,item.productKey,item.quantity,data?.rules||[])),unavailable:p?.stock===false};
+        const p = resolveVariant(products,item);
+        return {...item,productId:p?._id||item.productId,name:p?.name||item.name,image:p?.image||item.image,price:String(unit(p?.price ?? item.price,item.productKey,item.quantity,data?.rules||[])),unavailable:!p||p.stock===false};
     });
     const { selectedStore } = useStore();
 

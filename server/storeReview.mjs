@@ -1,3 +1,4 @@
+import {identity} from "../utils/variant.mjs";
 const calendar = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Belgrade" });
 const day = date => Date.parse(calendar.format(date)) / 86400000;
 
@@ -34,10 +35,11 @@ export function summarize(orders, store, now = new Date()) {
         if (recent.length < 5) recent.push({ date: calendar.format(date), age, amount: cents / 100, lines: order.items.length });
         const seen = new Set();
         for (const item of order.items) {
-            const key = item?.productKey;
+            if (!item?.productKey) continue;
+            const key = identity(item);
             if (!key || seen.has(key)) continue;
             seen.add(key);
-            if (!products.has(key)) products.set(key, { key, name: item.name || key, age, times: 0 });
+            if (!products.has(key)) products.set(key, { key:item.productKey, id:key, name: item.name || item.productKey, age, times: 0 });
             products.get(key).times++;
         }
     }

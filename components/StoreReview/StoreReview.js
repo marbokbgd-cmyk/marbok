@@ -68,7 +68,7 @@ function Report({ data }) {
             <h3>Predlozi za dopunu ({data.missed.length})</h3>
             <p>Artikli poručeni bar dva puta, ali nijednom u poslednjih 30 dana.</p>
             {data.missed.length > 0 && <ul>{data.missed.map(item =>
-                <li key={item.key}><span>{item.name} · {item.key}</span><span>{ageText(item.age)}</span></li>
+                <li key={item.id}><span>{item.name} · {item.key}</span><span>{ageText(item.age)}</span></li>
             )}</ul>}
             <h3>Poslednje porudžbine</h3>
             <ul>{data.recent.map((order, index) =>

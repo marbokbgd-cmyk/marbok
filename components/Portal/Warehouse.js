@@ -1,3 +1,4 @@
+import { resolveVariant } from "@/utils/variant.mjs";
 import { useState } from "react";
 import { picking, states, clean } from "@/utils/portal.mjs";
 import Scanner from "./Scanner";
@@ -72,7 +73,7 @@ function Sheet({ order, specs, list, save }) {
   );
   const [status, change] = useState(order.pick?.status || states[0]);
   const { lines, boxes, kg, pallets } = picking(
-    order.items.map((p, i) => ({ ...p, i })),
+    order.items.map((p, i) => ({ ...p, productId:p.productId||resolveVariant(list,p)?._id, i })),
     specs,
     height,
   );
@@ -88,15 +89,15 @@ function Sheet({ order, specs, list, save }) {
     const value = raw.trim();
     const found = lines.filter(
       (p) =>
-        p.productKey === value ||
+        (p.productKey === value && list.filter(x=>x.productKey===value).length===1) ||
         String(
           p.barcode ||
-            list.find((x) => x.productKey === p.productKey)?.barcode ||
+            resolveVariant(list,p)?.barcode ||
             "",
         ) === value,
     );
     if (!value || found.length !== 1)
-      return say("Proverite šifru. Potrebno je tačno jedno poklapanje.");
+      return say("Proverite ukus. Skenirajte jedinstven barkod ili ručno potvrdite stavku.");
     const p = found[0];
     update(p.i, counts[p.i] + 1);
     setCode("");

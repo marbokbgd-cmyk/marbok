@@ -21,7 +21,7 @@ function ContentArea({ contentArea, addToCart, methods, toggleModal, className, 
 
     const handleAddToCart = async (contentAreaName, quantity, productKey, image, price) => {
         if (parseInt(quantity) <= 0) { toast.success("Kolicina mora biti veća od 0!"); return; }
-        try { await addToCart.mutateAsync({ name: contentAreaName, quantity, productKey, image, price }); }
+        try { await addToCart.mutateAsync({ productId: contentArea._id, name: contentAreaName, quantity, productKey, image, price }); }
         catch (error) { console.error("Error adding product to cart:", error); }
     };
     const onChange = useCallback((e) => { const value=e.currentTarget?.value; if(value!==internalQuantity)setInternalQuantity(value); }, [internalQuantity]);

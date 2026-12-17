@@ -1,3 +1,4 @@
+import {identity,detailsFor} from "./variant.mjs";
 export const dateKey = (d = new Date()) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Belgrade" }).format(d);
 export const money = (n) =>
@@ -68,8 +69,8 @@ export function catalog(categories, specs = []) {
     for (const group of c?.categoryProducts || [])
       for (const p of group?.contentArea || []) {
         if (!p?.productKey) continue;
-        const m = info.get(p.productKey);
-        list.set(p.productKey, {
+        const m = detailsFor(info,p);
+        list.set(identity(p), {
           ...p,
           section: group.title,
           brand: m?.brand || p.brandName || "",
@@ -84,7 +85,7 @@ export function combine(cart, items) {
   const merged = new Map();
   for (const p of [...cart, ...items]) {
     const quantity =
-      Number(p.quantity) + (merged.get(p.productKey)?.quantity || 0);
+      Number(p.quantity) + (merged.get(identity(p))?.quantity || 0);
     if (
       !p.productKey ||
       !Number.isInteger(quantity) ||
@@ -92,7 +93,7 @@ export function combine(cart, items) {
       quantity > 10000
     )
       throw Error("Proverite šifru i količinu (1–10.000).");
-    merged.set(p.productKey, { ...p, quantity });
+    merged.set(identity(p), { ...p, quantity });
   }
   if (merged.size > 100)
     throw Error("Najviše 100 različitih artikala po porudžbini.");
@@ -190,7 +191,7 @@ export function picking(items, specs, height) {
     volume = 0;
   const lines = items
     .map((i) => {
-      const s = lookup.get(i.productKey) || {};
+      const s = detailsFor(lookup,i) || {};
       const cases = s.units ? Math.ceil(i.quantity / s.units) : NaN;
       boxes += cases;
       kg += cases * (s.kg || NaN);
